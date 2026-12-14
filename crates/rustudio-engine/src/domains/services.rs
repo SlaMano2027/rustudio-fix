@@ -4432,7 +4432,7 @@ pub fn install(lua: &Lua) -> mlua::Result<()> {
         "col_defer",
         lua.create_function(|lua, (kind, id, inst, extra): (String, usize, Value, Value)| {
             let kind_v = Value::String(lua.create_string(&kind)?);
-            let id_v = Value::Integer(id as i64);
+            let id_v = Value::Integer(id as _);
             if let Ok(mut w) = world(lua) {
                 let (seq, depth) = (w.conn_seq, w.defer_depth);
                 w.events.push((
