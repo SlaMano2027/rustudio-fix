@@ -11944,20 +11944,35 @@ local function require_path(path, ctx)
         end
     end
     if not node then fail("could not get parent of requiring context") end
-    local first = true
+        local parts = {}
     for comp in rest:gmatch("[^/\\]+") do
+        table.insert(parts, comp)
+    end
+    local idx = 1
+    while idx <= #parts do
+        local comp = parts[idx]
         if comp == ".." then
             node = node.Parent
             if not node then
-                fail(if first then "could not get parent of requiring context" else 'could not get parent of component "' .. comp .. '"')
+                fail(if idx == 1 then "could not get parent of requiring context" else 'could not get parent of component "' .. comp .. '"')
             end
         elseif comp ~= "." then
             local c = node:FindFirstChild(comp)
+                or node:FindFirstChild((comp:gsub("%.luau$", "")))
+                or node:FindFirstChild((comp:gsub("%.lua$", "")))
+            if not c and idx < #parts then
+                local joined = comp .. "." .. parts[idx + 1]
+                c = node:FindFirstChild(joined)
+                    or node:FindFirstChild((joined:gsub("%.luau$", "")))
+                    or node:FindFirstChild((joined:gsub("%.lua$", "")))
+                if c then idx = idx + 1 end
+            end
             if not c then fail('could not resolve child component "' .. comp .. '"') end
             node = c
         end
-        first = false
+        idx = idx + 1
     end
+
     return node
 end
 local function require_impl(m, script)
