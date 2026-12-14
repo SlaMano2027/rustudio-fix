@@ -464,6 +464,9 @@ pub fn rule(class: &str, name: &str) -> Option<&'static Rule> {
     if class == "AnimationClipProvider" && name == "ReloadAnimationClipAsync" {
         return Some(&RELOAD_CLIP_RULE);
     }
+        if class == "RbxAnalyticsService" {
+        return None;
+    }
     if rustudio_core::doc::is_a(class, "StatsItem") {
         if matches!(name, "GetValue" | "GetValueString") {
             return Some(&STATS_ITEM_FN_RULE);
