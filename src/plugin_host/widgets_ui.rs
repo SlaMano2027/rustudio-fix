@@ -1346,6 +1346,21 @@ impl Editor {
         // SAFETY: the document is not moved while this runs (the VMs
         // borrow theirs only inside plugin_tick / with_edit / the Play tick).
         let doc = unsafe { &mut *doc };
+        let has_sf = doc.dom.descendants_of(r).any(|i| i.class == "ScrollingFrame");
+        let draw_rect = if !has_sf {
+        let scroll_id = egui::Id::new(("plugin_fallback_scroll", r));
+        let mut scroll_y = ctx.data(|d| d.get_temp::<f32>(scroll_id)).unwrap_or(0.0);
+        let drag_y = if resp.dragged() { resp.drag_delta().y } else { 0.0 };
+        let wheel_y = if resp.hovered() { ctx.input(|i| i.smooth_scroll_delta.y) } else { 0.0 };
+        let dy = drag_y + wheel_y;
+            if dy.abs() > 0.5 {
+                scroll_y = (scroll_y - dy).clamp(0.0, 1200.0);
+                ctx.data_mut(|d| d.insert_temp(scroll_id, scroll_y));
+            }
+            rect.translate(egui::vec2(0.0, -scroll_y))
+        } else {
+            rect
+        };
         let Editor {
             plugin_ui,
             game: Game { cam, assets, render_state, fixed_dt, .. },
@@ -1359,7 +1374,7 @@ impl Editor {
                 render_state: render_state.as_ref(),
                 doc,
                 cam,
-                rect,
+                rect: draw_rect,
                 store: assets,
                 doc_dir: doc_dir.as_deref(),
                 playing: false,
@@ -1370,7 +1385,7 @@ impl Editor {
         let mut q: Vec<In> = Vec::new();
         match explorer_drag_widget(&ctx, rect, r, xd, &mut plugin_ui.xdrag_over, plugin_ui.xdrag_dead, slot, &mut q) {
             XGui::Normal => {
-                let _took = slot.gui.input(&ctx, &resp, rect);
+                let _took = slot.gui.input(&ctx, &resp, draw_rect);
             }
             XGui::Over(p) => {
                 // Plugins read Selection:Get() during PluginDrag* (no instance list in the event).
@@ -1381,7 +1396,7 @@ impl Editor {
                 }
                 // (egui hovers only the dragged row: the GUI hears the pointer as given)
                 slot.gui.pointer_override = Some(p);
-                let _took = slot.gui.input(&ctx, &resp, rect);
+                let _took = slot.gui.input(&ctx, &resp, draw_rect);
                 slot.gui.pointer_override = None;
             }
             XGui::Drop(p) => {
@@ -1390,7 +1405,7 @@ impl Editor {
                         doc.selection = refs;
                     }
                 }
-                slot.gui.drop_release(p, rect);
+                slot.gui.drop_release(p, draw_rect);
             }
             XGui::Skip => {}
         }
