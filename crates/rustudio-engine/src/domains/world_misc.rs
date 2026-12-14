@@ -121,7 +121,7 @@ fn dragger(lua: &Lua, name: &str, this: Ref, args: &MultiValue) -> mlua::Result<
                         continue;
                     }
                     let (Some(x), Some(sz)) = (xf(d, q, "CFrame"), v3p(d, q, "Size")) else { continue };
-                                        let max_t = if r.dir.length_squared() <= 1.01 { 2000.0 } else { 1.0 };
+                    let max_t = if r.dir.length_squared() <= 1.01 { 2000.0 } else { 1.0 };
                     if let Some(t) = r.hit_obb(&x, sz).filter(|t| *t >= 0.0 && *t <= max_t) {
 
                         if best.is_none_or(|b| t < b.0) {
