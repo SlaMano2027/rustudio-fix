@@ -851,7 +851,17 @@ pub fn call(lua: &Lua, name: &str, this: Ref, class: &str, args: &MultiValue) ->
                 r.set_collidable(a, b, on);
                 Ok(())
             })?;
+            if is_ps {
+                let a_str = lua.create_string(&first)?;
+                let b_str = lua.create_string(&second)?;
+                world(lua)?.fire(this, "CollisionGroupCollidableChanged", vec![
+                    Value::String(a_str),
+                    Value::String(b_str),
+                    Value::Boolean(on),
+                ]);
+            }
             none()
+
         })(),
         "CollisionGroupContainsPart" if is_ps => (|| {
             let part = instance_arg(args, 2)?;
