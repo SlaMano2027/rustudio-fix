@@ -280,9 +280,10 @@ pub fn call(
         // The signed-in user's id (0 signed out), as plugin:GetStudioUserId.
         "GetUserId" if class == "StudioService" => ret1(Value::Number(crate::runtime::domains::plugin_api::user_id() as f64)),
         // The emulated device's id ("default" when no device is emulated).
-        "GetDeviceAsync" if class == "StudioDeviceSimulatorService" => {
-            written_or(lua, this, "__device", Value::String(lua.create_string("default")?)).and_then(ret1)
-        }
+        "GetDeviceAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            let v = written_or(lua, this, "__device", Value::String(lua.create_string("default")?))?;
+            ret1(v)
+        })(),
         "CreateDeviceAsync" if class == "StudioDeviceSimulatorService" => lstr(lua, "default").and_then(ret1),
         "GetDeviceInfoAsync" | "GetDeviceListAsync" | "GetSimulatorStateAsync"
             if class == "StudioDeviceSimulatorService" =>
