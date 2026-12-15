@@ -334,11 +334,10 @@ pub fn call(
         })(),
         "StopSimulationAsync" | "RemoveDeviceAsync" | "UpdateDeviceAsync" | "SetSimulatorControlAsync"
             if class == "StudioDeviceSimulatorService" =>
-        {
+        (|| {
             world(lua)?.fire(this, "ConfigurationChanged", vec![]);
             ret0()
-        }
-
+        })(),
         // The widget's close callback (called when the widget closes; no
         // plugin widget ever closes in rustudio's play session).
         "BindToClose" if rustudio_core::doc::is_a(class, "PluginGui") => (|| {
