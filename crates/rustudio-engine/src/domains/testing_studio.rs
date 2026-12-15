@@ -280,7 +280,64 @@ pub fn call(
         // The signed-in user's id (0 signed out), as plugin:GetStudioUserId.
         "GetUserId" if class == "StudioService" => ret1(Value::Number(crate::runtime::domains::plugin_api::user_id() as f64)),
         // The emulated device's id ("default" when no device is emulated).
-        "GetDeviceAsync" if class == "StudioDeviceSimulatorService" => lstr(lua, "default").and_then(ret1),
+        "GetDeviceAsync" if class == "StudioDeviceSimulatorService" => {
+            written_or(lua, this, "__device", Value::String(lua.create_string("default")?)).and_then(ret1)
+        }
+        "CreateDeviceAsync" if class == "StudioDeviceSimulatorService" => lstr(lua, "default").and_then(ret1),
+        "GetDeviceInfoAsync" | "GetDeviceListAsync" | "GetSimulatorStateAsync"
+            if class == "StudioDeviceSimulatorService" =>
+        {
+            lua.create_table().map(Value::Table).and_then(ret1)
+        }
+        "GetOrientationAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            let v = written_or(lua, this, "__orientation", enum_item(lua, "ScreenOrientation", 0)?)?;
+            ret1(v)
+        })(),
+        "GetPixelDensityAsync" if class == "StudioDeviceSimulatorService" => {
+            written_or(lua, this, "__pixel_density", Value::Number(1.0)).and_then(ret1)
+        }
+        "GetResolutionAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            let v2_new: mlua::Function = lua.globals().get::<mlua::Table>("Vector2")?.get("new")?;
+            let dflt = v2_new.call::<Value>((1920.0_f64, 1080.0_f64))?;
+            let v = written_or(lua, this, "__resolution", dflt)?;
+            ret1(v)
+        })(),
+        "GetScalingModeAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            let v = written_or(lua, this, "__scaling_mode", enum_item(lua, "DeviceSimulatorScalingMode", 0)?)?;
+            ret1(v)
+        })(),
+        "SetDeviceAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            store(lua, this)?.set("__device", arg(args, 1))?;
+            world(lua)?.fire(this, "ConfigurationChanged", vec![]);
+            ret0()
+        })(),
+        "SetOrientationAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            store(lua, this)?.set("__orientation", arg(args, 1))?;
+            world(lua)?.fire(this, "ConfigurationChanged", vec![]);
+            ret0()
+        })(),
+        "SetPixelDensityAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            store(lua, this)?.set("__pixel_density", arg(args, 1))?;
+            world(lua)?.fire(this, "ConfigurationChanged", vec![]);
+            ret0()
+        })(),
+        "SetResolutionAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            store(lua, this)?.set("__resolution", arg(args, 1))?;
+            world(lua)?.fire(this, "ConfigurationChanged", vec![]);
+            ret0()
+        })(),
+        "SetScalingModeAsync" if class == "StudioDeviceSimulatorService" => (|| {
+            store(lua, this)?.set("__scaling_mode", arg(args, 1))?;
+            world(lua)?.fire(this, "ConfigurationChanged", vec![]);
+            ret0()
+        })(),
+        "StopSimulationAsync" | "RemoveDeviceAsync" | "UpdateDeviceAsync" | "SetSimulatorControlAsync"
+            if class == "StudioDeviceSimulatorService" =>
+        {
+            world(lua)?.fire(this, "ConfigurationChanged", vec![]);
+            ret0()
+        }
+
         // The widget's close callback (called when the widget closes; no
         // plugin widget ever closes in rustudio's play session).
         "BindToClose" if rustudio_core::doc::is_a(class, "PluginGui") => (|| {
